@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Streaming</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #000;
+        }
+        video {
+            max-width: 100%;
+            max-height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <video id="moviePlayer" controls>
+        <source src="/asset/movie.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+    </video>
+
+    <script>
+        const video = document.getElementById('moviePlayer');
+        const socket = new WebSocket('ws://localhost:8080'); // Replace with your WebSocket server URL
+
+        // Notify server of video events
+        video.addEventListener('play', () => {
+            socket.send(JSON.stringify({ event: 'play', time: video.currentTime }));
+        });
+
+        video.addEventListener('pause', () => {
+            socket.send(JSON.stringify({ event: 'pause', time: video.currentTime }));
+        });
+
+        video.addEventListener('seeked', () => {
+            socket.send(JSON.stringify({ event: 'seek', time: video.currentTime }));
+        });
+
+        // Handle incoming WebSocket messages
+        socket.onmessage = (message) => {
+            const data = JSON.parse(message.data);
+
+            switch (data.event) {
+                case 'play':
+                    video.currentTime = data.time;
+                    video.play();
+                    break;
+                case 'pause':
+                    video.currentTime = data.time;
+                    video.pause();
+                    break;
+                case 'seek':
+                    video.currentTime = data.time;
+                    break;
+            }
+        };
+
+        socket.onerror = (error) => {
+            console.error('WebSocket error:', error);
+        };
+
+        socket.onclose = () => {
+            console.warn('WebSocket connection closed');
+        };
+    </script>
+</body>
+</html>
